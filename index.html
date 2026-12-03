@@ -1,0 +1,1466 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>秦始皇骑北极熊 · 史诗国风动态画卷</title>
+<style>
+  :root {
+    --gold: #e5c158;
+    --gold-bright: #ffe699;
+    --gold-dark: #9c7422;
+    --crimson: #a82026;
+    --ink: #0a0f18;
+    --ice: #cfe4f5;
+    --panel-bg: rgba(10, 16, 28, 0.72);
+    --panel-border: rgba(229, 193, 88, 0.35);
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    user-select: none;
+  }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #060b14;
+    font-family: "Songti SC", "STSong", "Noto Serif SC", "PingFang SC", Georgia, serif;
+    color: #eef4fa;
+  }
+
+  #stage {
+    position: relative;
+    width: 100vw;
+    height: 100vh;
+    overflow: hidden;
+    background: radial-gradient(circle at 72% 24%, #2b4464 0%, #122138 45%, #070d18 100%);
+  }
+
+  /* Cinematic letterbox bars */
+  .letterbox {
+    position: absolute;
+    left: 0;
+    width: 100%;
+    height: 44px;
+    background: linear-gradient(to bottom, #04070d, rgba(4, 7, 13, 0.92));
+    z-index: 20;
+    pointer-events: none;
+    transition: transform 0.5s ease;
+  }
+  .letterbox.top { top: 0; border-bottom: 1px solid rgba(229, 193, 88, 0.16); }
+  .letterbox.bottom { bottom: 0; border-top: 1px solid rgba(229, 193, 88, 0.16); background: linear-gradient(to top, #04070d, rgba(4, 7, 13, 0.92)); }
+
+  /* Main SVG Scene */
+  #scene-svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    z-index: 2;
+  }
+
+  /* Particle / Snow / Explosion Canvas */
+  #fx-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 5;
+  }
+
+  /* Subtle atmospheric vignette */
+  .vignette {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 6;
+    background:
+      radial-gradient(ellipse at center, transparent 52%, rgba(4, 9, 18, 0.72) 100%),
+      linear-gradient(180deg, rgba(8, 16, 30, 0.35) 0%, transparent 18%, transparent 78%, rgba(4, 8, 15, 0.65) 100%);
+  }
+
+  /* Vertical Guofeng Title + Red Seal */
+  .title-plaque {
+    position: absolute;
+    top: 64px;
+    left: 34px;
+    z-index: 15;
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    pointer-events: none;
+    transition: opacity 0.4s ease;
+  }
+
+  .vertical-title {
+    writing-mode: vertical-rl;
+    text-orientation: upright;
+    font-size: clamp(22px, 2.8vw, 34px);
+    font-weight: 700;
+    letter-spacing: 0.28em;
+    color: #f4ead2;
+    text-shadow:
+      0 2px 14px rgba(0, 0, 0, 0.9),
+      0 0 28px rgba(229, 193, 88, 0.32);
+    border-right: 1px solid rgba(229, 193, 88, 0.4);
+    padding-right: 10px;
+  }
+
+  .vertical-sub {
+    writing-mode: vertical-rl;
+    text-orientation: upright;
+    font-size: 13px;
+    letter-spacing: 0.35em;
+    color: rgba(207, 228, 245, 0.78);
+    text-shadow: 0 1px 8px rgba(0, 0, 0, 0.9);
+    margin-top: 6px;
+  }
+
+  .imperial-seal {
+    width: 34px;
+    height: 34px;
+    border: 2px solid #c4282e;
+    border-radius: 3px;
+    background: rgba(168, 32, 38, 0.85);
+    color: #f9e9d2;
+    font-size: 12px;
+    line-height: 1.15;
+    font-weight: 700;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    place-items: center;
+    padding: 2px;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.6), inset 0 0 4px rgba(255, 220, 180, 0.25);
+    margin-top: 8px;
+    transform: rotate(-3deg);
+  }
+
+  /* Lyrics Subtitle Banner */
+  .lyrics-container {
+    position: absolute;
+    bottom: 62px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 16;
+    text-align: center;
+    pointer-events: none;
+    width: min(92vw, 860px);
+    transition: opacity 0.4s ease, transform 0.4s ease;
+  }
+
+  .lyrics-container.hidden {
+    opacity: 0;
+    transform: translate(-50%, 12px);
+  }
+
+  .lyrics-line {
+    display: inline-flex;
+    align-items: center;
+    gap: 14px;
+    padding: 10px 28px;
+    background: linear-gradient(90deg, transparent, rgba(7, 12, 22, 0.78) 16%, rgba(7, 12, 22, 0.78) 84%, transparent);
+    border-top: 1px solid rgba(229, 193, 88, 0.28);
+    border-bottom: 1px solid rgba(229, 193, 88, 0.28);
+  }
+
+  .lyrics-text {
+    font-size: clamp(18px, 2.5vw, 30px);
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    color: #f0cf72;
+    text-shadow: 0 2px 10px rgba(0, 0, 0, 0.95), 0 0 18px rgba(229, 193, 88, 0.28);
+  }
+
+  .lyrics-char {
+    display: inline-block;
+    transition: transform 0.22s ease, color 0.22s ease, text-shadow 0.22s ease;
+  }
+
+  .lyrics-char.active {
+    transform: translateY(-4px) scale(1.12);
+    color: #fff9e2;
+    text-shadow: 0 0 14px rgba(255, 232, 145, 0.95), 0 2px 8px rgba(0, 0, 0, 0.9);
+  }
+
+  .lyrics-caption {
+    margin-top: 6px;
+    font-size: 12px;
+    letter-spacing: 0.28em;
+    color: rgba(207, 228, 245, 0.65);
+    text-shadow: 0 1px 6px rgba(0, 0, 0, 0.9);
+  }
+
+  /* Compact Top Toolbar inside top letterbox - zero overlap with artwork */
+  .controls {
+    position: absolute;
+    top: 6px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 28;
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    background: rgba(10, 16, 28, 0.86);
+    border: 1px solid var(--panel-border);
+    border-radius: 999px;
+    backdrop-filter: blur(12px);
+    box-shadow: 0 6px 24px rgba(0, 0, 0, 0.55);
+    transition: transform 0.3s ease, opacity 0.3s ease;
+    max-width: calc(100vw - 140px);
+    overflow-x: auto;
+  }
+
+  .controls.collapsed {
+    transform: translate(-50%, -64px);
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .ctrl-divider {
+    width: 1px;
+    height: 18px;
+    background: rgba(229, 193, 88, 0.25);
+    flex-shrink: 0;
+  }
+
+  button.ctrl-btn {
+    appearance: none;
+    border: 1px solid rgba(229, 193, 88, 0.28);
+    background: rgba(18, 29, 48, 0.78);
+    color: #e8eef6;
+    font-family: inherit;
+    font-size: 12px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.2s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    flex-shrink: 0;
+  }
+
+  button.ctrl-btn:hover {
+    border-color: var(--gold);
+    background: rgba(32, 48, 76, 0.92);
+  }
+
+  button.ctrl-btn.active {
+    background: linear-gradient(135deg, rgba(168, 32, 38, 0.92), rgba(112, 22, 28, 0.95));
+    border-color: var(--gold-bright);
+    color: #fff6dc;
+    box-shadow: 0 0 10px rgba(229, 193, 88, 0.28);
+  }
+
+  .ctrl-slider-row {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    color: #cde0f2;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .ctrl-slider-row input[type="range"] {
+    width: 58px;
+    accent-color: var(--gold);
+    cursor: pointer;
+  }
+
+  /* Toggle UI floating button */
+  #toggle-ui-btn {
+    position: absolute;
+    top: 9px;
+    right: 14px;
+    z-index: 30;
+    padding: 4px 10px;
+    border-radius: 999px;
+    border: 1px solid rgba(229, 193, 88, 0.4);
+    background: rgba(10, 16, 28, 0.88);
+    color: var(--gold-bright);
+    font-family: inherit;
+    font-size: 11.5px;
+    letter-spacing: 0.08em;
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+  #toggle-ui-btn:hover {
+    background: rgba(168, 32, 38, 0.85);
+  }
+
+  /* Explosion flash overlay */
+  #flash-overlay {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at 26% 52%, rgba(255, 220, 130, 0.7), rgba(255, 110, 30, 0.25) 45%, transparent 72%);
+    opacity: 0;
+    pointer-events: none;
+    z-index: 7;
+    transition: opacity 0.12s ease-out;
+  }
+
+  @media (max-width: 720px) {
+    .title-plaque { left: 14px; top: 56px; }
+    .lyrics-container { bottom: 52px; }
+  }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div class="letterbox top"></div>
+  <div class="letterbox bottom"></div>
+
+  <button id="toggle-ui-btn" title="隐藏或显示控制面板">✦ 显隐画卷控制</button>
+
+  <!-- Vertical Guofeng Title Plaque -->
+  <div class="title-plaque" id="title-plaque">
+    <div>
+      <div class="vertical-title" id="scene-title">秦始皇骑北极熊</div>
+      <div class="imperial-seal">
+        <span>大</span><span>秦</span>
+        <span>梗</span><span>王</span>
+      </div>
+    </div>
+    <div class="vertical-sub" id="scene-subtitle">凛冬长城 · 玄冕御雪</div>
+  </div>
+
+  <!-- Main Illustrated Guofeng SVG Scene -->
+  <svg id="scene-svg" viewBox="0 0 1280 720" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <!-- Cold Epic Sky -->
+      <linearGradient id="sky-grad" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#07101f" />
+        <stop offset="38%" stop-color="#132540" />
+        <stop offset="72%" stop-color="#2c4b6e" />
+        <stop offset="100%" stop-color="#6e92b0" />
+      </linearGradient>
+
+      <!-- Cold Moon Halo -->
+      <radialGradient id="moon-glow" cx="50%" cy="50%" r="50%">
+        <stop offset="0%" stop-color="#eef7ff" stop-opacity="0.95" />
+        <stop offset="22%" stop-color="#b9d8f2" stop-opacity="0.45" />
+        <stop offset="55%" stop-color="#5882ab" stop-opacity="0.16" />
+        <stop offset="100%" stop-color="#132540" stop-opacity="0" />
+      </radialGradient>
+
+      <!-- Distant Mountains -->
+      <linearGradient id="mtn-far" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#7fa1be" />
+        <stop offset="35%" stop-color="#355273" />
+        <stop offset="100%" stop-color="#15263d" />
+      </linearGradient>
+      <linearGradient id="mtn-mid" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#9dbcd6" />
+        <stop offset="28%" stop-color="#2a4361" />
+        <stop offset="100%" stop-color="#101d30" />
+      </linearGradient>
+
+      <!-- Snow Ground -->
+      <linearGradient id="snow-ground" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#b8d1e6" />
+        <stop offset="28%" stop-color="#dceaf6" />
+        <stop offset="70%" stop-color="#9cb9d4" />
+        <stop offset="100%" stop-color="#567290" />
+      </linearGradient>
+
+      <!-- Polar Bear Fur Gradients (Realistic Cool-Lit Shading) -->
+      <linearGradient id="bear-body-grad" x1="0.15" y1="0" x2="0.85" y2="1">
+        <stop offset="0%" stop-color="#f7fbff" />
+        <stop offset="42%" stop-color="#dceaf6" />
+        <stop offset="78%" stop-color="#9ebad4" />
+        <stop offset="100%" stop-color="#6989a8" />
+      </linearGradient>
+      <linearGradient id="bear-shadow-grad" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#b7cfe4" />
+        <stop offset="60%" stop-color="#7e9db9" />
+        <stop offset="100%" stop-color="#4e6a87" />
+      </linearGradient>
+      <linearGradient id="bear-head-grad" x1="0.2" y1="0" x2="0.8" y2="1">
+        <stop offset="0%" stop-color="#ffffff" />
+        <stop offset="55%" stop-color="#d7e7f5" />
+        <stop offset="100%" stop-color="#8caac6" />
+      </linearGradient>
+
+      <!-- Qin Shi Huang Obsidian Black & Gold Gradients -->
+      <linearGradient id="robe-black" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#222633" />
+        <stop offset="38%" stop-color="#101219" />
+        <stop offset="100%" stop-color="#050609" />
+      </linearGradient>
+      <linearGradient id="cape-black" x1="0" y1="0" x2="1" y2="0.8">
+        <stop offset="0%" stop-color="#1d212e" />
+        <stop offset="45%" stop-color="#0b0d13" />
+        <stop offset="100%" stop-color="#040508" />
+      </linearGradient>
+      <linearGradient id="gold-trim" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#fff0b3" />
+        <stop offset="35%" stop-color="#e5bd52" />
+        <stop offset="75%" stop-color="#b58322" />
+        <stop offset="100%" stop-color="#f3d478" />
+      </linearGradient>
+      <linearGradient id="crimson-silk" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#b8252c" />
+        <stop offset="100%" stop-color="#5e0d12" />
+      </linearGradient>
+      <linearGradient id="skin-tone" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#f2d6bc" />
+        <stop offset="65%" stop-color="#d8b08e" />
+        <stop offset="100%" stop-color="#b58767" />
+      </linearGradient>
+      <linearGradient id="bronze-blade" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0%" stop-color="#d8e3eb" />
+        <stop offset="50%" stop-color="#f9fcff" />
+        <stop offset="100%" stop-color="#7c96aa" />
+      </linearGradient>
+
+      <!-- Explosion Glow -->
+      <radialGradient id="fire-core" cx="50%" cy="55%" r="50%">
+        <stop offset="0%" stop-color="#fffce0" />
+        <stop offset="28%" stop-color="#ffbb38" />
+        <stop offset="65%" stop-color="#e04314" />
+        <stop offset="100%" stop-color="#3a0d0a" stop-opacity="0" />
+      </radialGradient>
+
+      <!-- Soft Ink Cloud Filter -->
+      <filter id="soft-blur" x="-20%" y="-20%" width="140%" height="140%">
+        <feGaussianBlur stdDeviation="6" />
+      </filter>
+      <filter id="glow-gold" x="-30%" y="-30%" width="160%" height="160%">
+        <feGaussianBlur stdDeviation="3" result="blur" />
+        <feMerge>
+          <feMergeNode in="blur" />
+          <feMergeNode in="SourceGraphic" />
+        </feMerge>
+      </filter>
+    </defs>
+
+    <!-- 1. SKY & COLD MOON -->
+    <rect width="1280" height="720" fill="url(#sky-grad)" />
+    <circle cx="960" cy="155" r="190" fill="url(#moon-glow)" />
+    <circle cx="960" cy="155" r="46" fill="#edf6ff" opacity="0.92" />
+    <!-- Ink clouds -->
+    <g id="clouds-layer" opacity="0.32" filter="url(#soft-blur)">
+      <ellipse cx="260" cy="140" rx="220" ry="26" fill="#9fc0dc" />
+      <ellipse cx="780" cy="195" rx="260" ry="24" fill="#89aecf" />
+      <ellipse cx="1180" cy="125" rx="190" ry="22" fill="#a8c7e0" />
+    </g>
+
+    <!-- 2. FAR SNOW MOUNTAINS (PARALLAX LAYER 1) -->
+    <g id="far-mountains">
+      <!-- Two tiled 1280px segments for seamless loop -->
+      <g class="mtn-tile">
+        <path d="M0,450 L110,275 L195,330 L315,215 L445,345 L560,255 L690,340 L830,195 L965,315 L1095,235 L1215,320 L1280,290 L1280,470 L0,470 Z" fill="url(#mtn-far)" />
+        <!-- Snow ridge highlights -->
+        <path d="M110,275 L145,325 L118,320 L95,340 Z M315,215 L365,295 L322,272 L275,292 Z M560,255 L602,315 L564,298 L530,315 Z M830,195 L888,285 L836,260 L785,288 Z M1095,235 L1145,305 L1100,285 L1060,305 Z" fill="#d8eaf8" opacity="0.45" />
+      </g>
+      <g class="mtn-tile" transform="translate(1280, 0)">
+        <path d="M0,450 L110,275 L195,330 L315,215 L445,345 L560,255 L690,340 L830,195 L965,315 L1095,235 L1215,320 L1280,290 L1280,470 L0,470 Z" fill="url(#mtn-far)" />
+        <path d="M110,275 L145,325 L118,320 L95,340 Z M315,215 L365,295 L322,272 L275,292 Z M560,255 L602,315 L564,298 L530,315 Z M830,195 L888,285 L836,260 L785,288 Z M1095,235 L1145,305 L1100,285 L1060,305 Z" fill="#d8eaf8" opacity="0.45" />
+      </g>
+    </g>
+
+    <!-- 3. MID-GROUND RIDGE & WINDING GREAT WALL (PARALLAX LAYER 2) -->
+    <g id="great-wall-layer">
+      <g class="wall-tile">
+        <!-- Snowy ridge -->
+        <path d="M0,490 Q180,385 360,415 T740,380 T1100,425 L1280,395 L1280,530 L0,530 Z" fill="url(#mtn-mid)" />
+        <!-- Winding Great Wall Body -->
+        <path d="M0,468 Q180,368 360,398 T740,364 T1100,408 L1280,380 L1280,404 L1100,432 Q910,392 740,388 T360,422 Q180,392 0,490 Z" fill="#415268" stroke="#1e2b3d" stroke-width="1.5" />
+        <!-- Snow cap along wall top -->
+        <path d="M0,468 Q180,368 360,398 T740,364 T1100,408 L1280,380" fill="none" stroke="#dcebf7" stroke-width="4" stroke-dasharray="14 6" />
+        <!-- Beacon Towers (烽火台) -->
+        <g transform="translate(190, 362)">
+          <polygon points="-18,34 -14,0 14,0 18,34" fill="#324155" stroke="#182230" stroke-width="1.5" />
+          <rect x="-17" y="-5" width="34" height="6" fill="#4b5e77" />
+          <rect x="-17" y="-8" width="34" height="3" fill="#e2effa" />
+          <rect x="-8" y="8" width="5" height="9" rx="2" fill="#101824" />
+          <rect x="3" y="8" width="5" height="9" rx="2" fill="#101824" />
+        </g>
+        <g transform="translate(725, 336) scale(1.12)">
+          <polygon points="-18,34 -14,0 14,0 18,34" fill="#324155" stroke="#182230" stroke-width="1.5" />
+          <rect x="-17" y="-5" width="34" height="6" fill="#4b5e77" />
+          <rect x="-17" y="-8" width="34" height="3" fill="#e2effa" />
+          <rect x="-8" y="8" width="5" height="9" rx="2" fill="#101824" />
+          <rect x="3" y="8" width="5" height="9" rx="2" fill="#101824" />
+          <!-- Tiny fluttering Qin banner -->
+          <line x1="0" y1="-8" x2="0" y2="-32" stroke="#182230" stroke-width="2" />
+          <path d="M0,-31 Q-16,-27 -24,-22 Q-12,-19 0,-18 Z" fill="#141720" stroke="#d4af37" stroke-width="0.9" />
+        </g>
+        <g transform="translate(1095, 378) scale(0.9)">
+          <polygon points="-18,34 -14,0 14,0 18,34" fill="#324155" stroke="#182230" stroke-width="1.5" />
+          <rect x="-17" y="-5" width="34" height="6" fill="#4b5e77" />
+          <rect x="-17" y="-8" width="34" height="3" fill="#e2effa" />
+        </g>
+      </g>
+      <g class="wall-tile" transform="translate(1280, 0)">
+        <path d="M0,490 Q180,385 360,415 T740,380 T1100,425 L1280,395 L1280,530 L0,530 Z" fill="url(#mtn-mid)" />
+        <path d="M0,468 Q180,368 360,398 T740,364 T1100,408 L1280,380 L1280,404 L1100,432 Q910,392 740,388 T360,422 Q180,392 0,490 Z" fill="#415268" stroke="#1e2b3d" stroke-width="1.5" />
+        <path d="M0,468 Q180,368 360,398 T740,364 T1100,408 L1280,380" fill="none" stroke="#dcebf7" stroke-width="4" stroke-dasharray="14 6" />
+        <g transform="translate(190, 362)">
+          <polygon points="-18,34 -14,0 14,0 18,34" fill="#324155" stroke="#182230" stroke-width="1.5" />
+          <rect x="-17" y="-5" width="34" height="6" fill="#4b5e77" />
+          <rect x="-17" y="-8" width="34" height="3" fill="#e2effa" />
+        </g>
+        <g transform="translate(725, 336) scale(1.12)">
+          <polygon points="-18,34 -14,0 14,0 18,34" fill="#324155" stroke="#182230" stroke-width="1.5" />
+          <rect x="-17" y="-5" width="34" height="6" fill="#4b5e77" />
+          <rect x="-17" y="-8" width="34" height="3" fill="#e2effa" />
+        </g>
+      </g>
+    </g>
+
+    <!-- 3.5 SCHOOL EXPLOSION BACKDROP (VISIBLE ONLY IN "BOMB SCHOOL" MODE) -->
+    <g id="school-explosion-group" opacity="0" style="transition: opacity 0.4s ease;">
+      <!-- Exploding School Building in snowy distance (left-rear) -->
+      <g transform="translate(265, 338)">
+        <!-- Massive Fireball Glow -->
+        <circle id="boom-glow" cx="95" cy="40" r="165" fill="url(#fire-core)" opacity="0.95" />
+        <!-- Dark smoke plumes -->
+        <g id="boom-smoke" opacity="0.82">
+          <circle cx="40" cy="-10" r="52" fill="#221b20" />
+          <circle cx="105" cy="-42" r="68" fill="#2c2022" />
+          <circle cx="165" cy="-5" r="56" fill="#1f1a21" />
+          <circle cx="95" cy="18" r="72" fill="#ff7a1f" opacity="0.7" />
+          <circle cx="95" cy="25" r="46" fill="#fff099" opacity="0.88" />
+        </g>
+        <!-- Cracked School Building Silhouette -->
+        <g transform="translate(20, 48)">
+          <!-- Main block -->
+          <rect x="0" y="20" width="150" height="72" fill="#3c4657" stroke="#1c222e" stroke-width="2" />
+          <!-- Clock tower cracked & tilting -->
+          <g transform="translate(60, -24) rotate(-8)">
+            <rect x="0" y="0" width="34" height="46" fill="#495569" stroke="#1c222e" stroke-width="2" />
+            <polygon points="-4,0 17,-20 38,0" fill="#7c2828" />
+            <circle cx="17" cy="18" r="8" fill="#f2e6cf" stroke="#1c222e" stroke-width="1.5" />
+            <line x1="17" y1="18" x2="17" y2="13" stroke="#1c222e" stroke-width="1.5" />
+            <line x1="17" y1="18" x2="22" y2="20" stroke="#1c222e" stroke-width="1.5" />
+          </g>
+          <!-- Glowing blown-out windows -->
+          <g fill="#ffae34">
+            <rect x="14" y="34" width="16" height="14" />
+            <rect x="40" y="34" width="16" height="14" />
+            <rect x="94" y="34" width="16" height="14" />
+            <rect x="120" y="34" width="16" height="14" />
+            <rect x="14" y="60" width="16" height="14" />
+            <rect x="120" y="60" width="16" height="14" />
+          </g>
+          <!-- School Plaque -->
+          <rect x="44" y="54" width="62" height="18" rx="2" fill="#7c1d22" stroke="#e5c158" stroke-width="1.2" />
+          <text x="75" y="67" text-anchor="middle" fill="#ffe699" font-size="10" font-weight="bold" letter-spacing="1">大秦第一中学</text>
+        </g>
+      </g>
+    </g>
+
+    <!-- 4. SNOWFIELD FOREGROUND GROUND (PARALLAX LAYER 3) -->
+    <rect x="0" y="485" width="1280" height="235" fill="url(#snow-ground)" />
+    <g id="snow-drifts">
+      <g class="ground-tile">
+        <path d="M0,505 Q190,480 410,508 T860,496 T1280,505 L1280,555 L0,555 Z" fill="#e6f2fc" opacity="0.72" />
+        <path d="M40,585 Q210,565 390,588 T780,578 T1220,592" fill="none" stroke="#ffffff" stroke-width="3" opacity="0.45" />
+        <path d="M120,640 Q320,625 540,646 T1040,636" fill="none" stroke="#6c8cae" stroke-width="2.5" opacity="0.4" />
+        <!-- Scattered snow-covered rocks -->
+        <path d="M220,520 Q235,505 256,518 L262,526 L214,526 Z" fill="#4f6985" />
+        <path d="M224,518 Q236,508 252,517 Z" fill="#edf6ff" />
+        <path d="M910,535 Q932,516 958,532 L966,542 L902,542 Z" fill="#47617d" />
+        <path d="M914,532 Q932,519 952,530 Z" fill="#edf6ff" />
+      </g>
+      <g class="ground-tile" transform="translate(1280, 0)">
+        <path d="M0,505 Q190,480 410,508 T860,496 T1280,505 L1280,555 L0,555 Z" fill="#e6f2fc" opacity="0.72" />
+        <path d="M40,585 Q210,565 390,588 T780,578 T1220,592" fill="none" stroke="#ffffff" stroke-width="3" opacity="0.45" />
+        <path d="M120,640 Q320,625 540,646 T1040,636" fill="none" stroke="#6c8cae" stroke-width="2.5" opacity="0.4" />
+        <path d="M220,520 Q235,505 256,518 L262,526 L214,526 Z" fill="#4f6985" />
+        <path d="M224,518 Q236,508 252,517 Z" fill="#edf6ff" />
+      </g>
+    </g>
+
+    <!-- Dynamic Ground Shadow under main character -->
+    <ellipse id="hero-shadow" cx="650" cy="605" rx="195" ry="26" fill="#182c45" opacity="0.42" filter="url(#soft-blur)" />
+
+    <!-- ================================================================== -->
+    <!-- 5A. CLASSIC & BOMB-SCHOOL HERO: QIN SHI HUANG RIDING GIANT POLAR BEAR -->
+    <!-- ================================================================== -->
+    <g id="classic-hero" transform="translate(640, 445)">
+      <!-- Bear Back Legs (Far side) -->
+      <g id="bear-leg-bl" transform="translate(-102, 48)">
+        <path d="M-24,-10 C-36,28 -44,68 -36,102 C-32,115 -12,118 8,116 C16,115 20,104 12,96 C4,88 10,46 22,2 Z" fill="url(#bear-shadow-grad)" stroke="#4f6d8a" stroke-width="1.5" />
+        <!-- Claws -->
+        <path d="M4,114 L14,117 M10,108 L20,111" stroke="#223042" stroke-width="2.5" stroke-linecap="round" />
+      </g>
+      <g id="bear-leg-fl" transform="translate(96, 46)">
+        <path d="M-22,-12 C-28,28 -16,74 -6,106 C-2,118 18,118 32,112 C40,108 38,96 26,90 C14,84 18,36 22,-4 Z" fill="url(#bear-shadow-grad)" stroke="#4f6d8a" stroke-width="1.5" />
+        <path d="M26,110 L36,112 M30,103 L40,105" stroke="#223042" stroke-width="2.5" stroke-linecap="round" />
+      </g>
+
+      <!-- Bear Torso & Head Group (bobs & pitches with stride) -->
+      <g id="bear-torso">
+        <!-- Short fluffy tail -->
+        <path d="M-166,-4 C-188,-8 -192,16 -170,22 Z" fill="#dceaf6" stroke="#7d9cb8" stroke-width="1.5" />
+
+        <!-- Massive Polar Bear Body -->
+        <path d="M-168,14
+                 C-172,-48 -116,-84 -42,-82
+                 C18,-80 68,-88 122,-66
+                 C164,-48 184,-16 176,34
+                 C168,72 118,86 58,84
+                 C-10,82 -78,84 -132,68
+                 C-158,60 -166,40 -168,14 Z"
+              fill="url(#bear-body-grad)" stroke="#7292b0" stroke-width="1.8" />
+
+        <!-- Muscular Fur Contours & Ice Highlights -->
+        <path d="M-142,-28 C-98,-66 -24,-72 52,-68 C108,-65 148,-46 164,-18" fill="none" stroke="#ffffff" stroke-width="4" opacity="0.72" stroke-linecap="round" />
+        <path d="M-118,46 C-56,64 42,66 124,52" fill="none" stroke="#7899b8" stroke-width="8" opacity="0.35" stroke-linecap="round" />
+        <!-- Shoulder ruff fur tufts -->
+        <path d="M88,-54 Q112,-38 124,-10 M74,-44 Q98,-26 106,8 M-96,-38 Q-78,-14 -72,18" fill="none" stroke="#9ebbd4" stroke-width="2.5" stroke-linecap="round" opacity="0.65" />
+
+        <!-- Imperial Saddle Blanket (黑金龙纹鞍鞯) -->
+        <g id="imperial-saddle">
+          <path d="M-66,-80 Q0,-76 62,-78 L72,16 Q4,34 -74,14 Z" fill="url(#robe-black)" stroke="url(#gold-trim)" stroke-width="3.2" />
+          <path d="M-58,-72 Q0,-68 54,-70 L62,6 Q4,22 -64,4 Z" fill="none" stroke="#a82026" stroke-width="2" />
+          <!-- Gold cloud/dragon motif on saddle -->
+          <path d="M-36,-22 Q-18,-40 0,-22 T36,-22 M-28,-4 Q0,-18 28,-4" fill="none" stroke="url(#gold-trim)" stroke-width="2.2" opacity="0.9" />
+          <!-- Gold tassels -->
+          <g stroke="#e5c158" stroke-width="2">
+            <line x1="-58" y1="15" x2="-64" y2="34" />
+            <line x1="-22" y1="22" x2="-26" y2="42" />
+            <line x1="18" y1="22" x2="14" y2="42" />
+            <line x1="54" y1="16" x2="50" y2="35" />
+          </g>
+        </g>
+
+        <!-- Polar Bear Neck & Head (Majestic & Fierce) -->
+        <g id="bear-head" transform="translate(154, -36)">
+          <!-- Thick snowy neck -->
+          <path d="M-24,-24 C10,-32 48,-24 72,-8 C86,2 88,28 68,42 C38,54 -6,52 -28,34 Z" fill="url(#bear-head-grad)" stroke="#7292b0" stroke-width="1.6" />
+          <!-- Ear -->
+          <path d="M22,-22 C24,-38 40,-38 42,-20 Z" fill="#dceaf6" stroke="#7292b0" stroke-width="1.5" />
+          <path d="M28,-22 C29,-30 36,-30 37,-21 Z" fill="#92aec9" />
+          <!-- Snout -->
+          <path d="M52,-12 C78,-10 108,0 116,12 C120,20 114,32 98,35 C78,38 54,36 42,26 Z" fill="url(#bear-head-grad)" stroke="#7292b0" stroke-width="1.5" />
+          <!-- Black Nose -->
+          <path d="M104,7 C114,7 119,12 117,18 C115,23 106,23 102,18 C99,14 100,8 104,7 Z" fill="#141a24" />
+          <ellipse cx="111" cy="11" rx="3" ry="1.5" fill="#6b8299" opacity="0.6" />
+          <!-- Determined Mouth / Fang hint -->
+          <path d="M84,28 Q98,30 110,24" fill="none" stroke="#223042" stroke-width="2" stroke-linecap="round" />
+          <!-- Fierce Realistic Eye -->
+          <path d="M58,2 L70,5 L62,9 Z" fill="#131b26" />
+          <circle cx="64" cy="5.5" r="1.4" fill="#e8f5ff" />
+          <!-- Brow ridge -->
+          <path d="M52,-4 Q66,-2 75,3" fill="none" stroke="#7c9cb8" stroke-width="2.2" stroke-linecap="round" />
+          <!-- Gold Imperial Bridle / Reins Strap -->
+          <path d="M46,-14 Q68,14 52,34 M76,-4 Q88,14 78,32" fill="none" stroke="url(#gold-trim)" stroke-width="3" />
+          <!-- Cold Frost Breath Puff (animated via JS) -->
+          <g id="bear-breath" transform="translate(120, 22)" opacity="0.65">
+            <ellipse cx="16" cy="-2" rx="14" ry="7" fill="#e8f5ff" filter="url(#soft-blur)" />
+            <ellipse cx="36" cy="-6" rx="22" ry="11" fill="#d5eafc" filter="url(#soft-blur)" opacity="0.7" />
+          </g>
+        </g>
+
+        <!-- ========================================================== -->
+        <!-- QIN SHI HUANG (秦始皇) SEATED REGALLY ON THE BEAR'S BACK   -->
+        <!-- ========================================================== -->
+        <g id="emperor-group" transform="translate(2, -88)">
+          <!-- Billowing Imperial Black & Gold Cape (披风 - dynamically animated path!) -->
+          <path id="emperor-cape" d="M-24,-108 C-98,-98 -165,-72 -245,-48 C-210,-12 -180,22 -140,42 C-86,28 -44,6 -16,-14 Z" fill="url(#cape-black)" stroke="url(#gold-trim)" stroke-width="3" />
+          <path id="emperor-cape-inner" d="M-24,-96 C-92,-86 -156,-62 -226,-42" fill="none" stroke="#a82026" stroke-width="2.5" opacity="0.85" />
+
+          <!-- Emperor Lower Robe & Seated Leg -->
+          <path d="M-36,-12 L34,-12 L52,58 C24,70 -18,70 -46,56 Z" fill="url(#robe-black)" stroke="url(#gold-trim)" stroke-width="2.5" />
+          <!-- Crimson Under-robe Peek -->
+          <path d="M-12,48 L22,48 L26,64 L-16,64 Z" fill="url(#crimson-silk)" />
+          <!-- Boot in golden stirrup -->
+          <path d="M18,54 C32,54 46,60 44,70 C40,76 16,74 12,66 Z" fill="#0d0f15" stroke="url(#gold-trim)" stroke-width="1.8" />
+
+          <!-- Emperor Torso (黑袍金边冕服) -->
+          <path d="M-36,-106 C-16,-116 18,-116 38,-104 L46,-8 C16,2 -18,2 -42,-10 Z" fill="url(#robe-black)" stroke="url(#gold-trim)" stroke-width="2.6" />
+          <!-- Crossed Imperial Collar (交领右衽) -->
+          <path d="M-18,-110 L18,-62 L-8,-12" fill="none" stroke="url(#gold-trim)" stroke-width="4.5" />
+          <path d="M18,-110 L-4,-82" fill="none" stroke="url(#gold-trim)" stroke-width="4" />
+          <path d="M-14,-108 L12,-68" fill="none" stroke="#a82026" stroke-width="3" />
+          <!-- Gold Dragon Chest Emblem (十二章纹) -->
+          <circle cx="4" cy="-54" r="14" fill="none" stroke="url(#gold-trim)" stroke-width="1.8" opacity="0.85" />
+          <path d="M-4,-54 Q4,-64 12,-54 Q4,-44 -4,-54 Z" fill="url(#gold-trim)" opacity="0.8" />
+          <!-- Imperial Jade & Gold Waist Belt (玉带) -->
+          <rect x="-41" y="-22" width="85" height="12" rx="2" fill="#181b24" stroke="url(#gold-trim)" stroke-width="2" />
+          <rect x="-6" y="-23" width="16" height="14" rx="2" fill="url(#gold-trim)" />
+          <!-- Hanging Jade Pendant (玉佩) -->
+          <path d="M-18,-10 L-22,22 M-22,22 L-14,34 L-22,42 L-30,34 Z" fill="#63b09c" stroke="url(#gold-trim)" stroke-width="1.4" />
+
+          <!-- Reins from Emperor's hand to Bear's bridle -->
+          <path id="gold-reins" d="M48,-46 Q116,-14 202,36" fill="none" stroke="url(#gold-trim)" stroke-width="2.6" />
+
+          <!-- Emperor Right Arm (Holding Bronze Qin Sword / Pointing Forward!) -->
+          <g id="emperor-arm" transform="translate(22, -92)">
+            <!-- Wide Black & Gold Sleeve -->
+            <path d="M-8,-6 L36,24 L26,56 L-18,30 Z" fill="url(#robe-black)" stroke="url(#gold-trim)" stroke-width="2.4" />
+            <path d="M22,20 L36,24 L26,56 L14,48 Z" fill="url(#crimson-silk)" opacity="0.7" />
+            <!-- Hand -->
+            <circle cx="34" cy="40" r="8" fill="url(#skin-tone)" stroke="#8c6244" stroke-width="1.2" />
+            <!-- Qin Bronze Sword (太阿剑) held imperiously -->
+            <g transform="translate(36, 38) rotate(-26)">
+              <rect x="-12" y="-3" width="14" height="6" rx="1" fill="url(#gold-trim)" />
+              <rect x="2" y="-8" width="5" height="16" rx="1" fill="url(#gold-trim)" />
+              <polygon points="7,-3.5 92,-1.2 104,0 92,1.2 7,3.5" fill="url(#bronze-blade)" stroke="#5b7285" stroke-width="0.8" />
+              <line x1="8" y1="0" x2="94" y2="0" stroke="#ffffff" stroke-width="1" opacity="0.8" />
+            </g>
+          </g>
+
+          <!-- Emperor Head & Mianguan Crown (旒珠冕冠) -->
+          <g id="emperor-head" transform="translate(4, -142)">
+            <!-- Neck -->
+            <rect x="-9" y="18" width="18" height="18" fill="url(#skin-tone)" />
+            <!-- Stern Historical Face (Side-3/4 Profile facing right) -->
+            <path d="M-16,-12 C-16,-28 16,-30 22,-12 C26,0 24,14 18,22 C12,28 -4,28 -12,20 C-18,12 -18,-2 -16,-12 Z" fill="url(#skin-tone)" stroke="#8f664a" stroke-width="1.4" />
+            <!-- Sideburns & Hair bun -->
+            <path d="M-18,-10 C-22,2 -18,16 -10,20 L-8,6 C-12,0 -12,-8 -14,-12 Z" fill="#14161c" />
+            <!-- Ear -->
+            <path d="M-10,2 C-15,2 -15,12 -9,13" fill="url(#skin-tone)" stroke="#8f664a" stroke-width="1.2" />
+
+            <!-- EXPRESSION: Serious (帝王威严) -->
+            <g id="face-serious">
+              <!-- Sharp furrowed eyebrows -->
+              <path d="M1,-4 L14,-1 M16,-1 L22,-3" fill="none" stroke="#15171e" stroke-width="2.4" stroke-linecap="round" />
+              <!-- Piercing narrow eyes -->
+              <path d="M3,2 L12,3 L5,5 Z" fill="#15171e" />
+              <circle cx="9" cy="3.2" r="1" fill="#ffffff" />
+              <!-- High nose bridge -->
+              <path d="M15,2 L21,11 L15,12" fill="none" stroke="#9e7254" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+              <!-- Imperial Mustache & Goatee -->
+              <path d="M6,16 Q14,13 22,17 Q14,19 6,16 Z" fill="#15171e" />
+              <path d="M12,24 L15,34 L19,24 Z" fill="#15171e" />
+              <!-- Stern mouth -->
+              <line x1="9" y1="19" x2="18" y2="19" stroke="#5e3226" stroke-width="1.5" />
+            </g>
+
+            <!-- EXPRESSION: Playful / Smirk (戏谑反差) -->
+            <g id="face-smirk" opacity="0">
+              <!-- Raised cocky eyebrow -->
+              <path d="M0,-6 Q8,-10 14,-3 M16,-3 L22,-6" fill="none" stroke="#15171e" stroke-width="2.4" stroke-linecap="round" />
+              <!-- Half-lidded knowing eye with golden glint -->
+              <path d="M2,2 Q8,0 14,3 Q8,5 2,2 Z" fill="#15171e" />
+              <circle cx="10" cy="2.6" r="1.3" fill="#ffe699" />
+              <path d="M15,2 L21,11 L15,12" fill="none" stroke="#9e7254" stroke-width="1.5" />
+              <!-- Mustache curling upward -->
+              <path d="M5,16 Q14,12 24,14 Q15,18 5,16 Z" fill="#15171e" />
+              <path d="M12,24 L15,33 L19,24 Z" fill="#15171e" />
+              <!-- Smirk -->
+              <path d="M9,19 Q15,21 20,16" fill="none" stroke="#5e3226" stroke-width="1.7" stroke-linecap="round" />
+            </g>
+
+            <!-- MIANGUAN IMPERIAL CROWN (冕冠) -->
+            <g id="mianguan">
+              <!-- Crown Cap -->
+              <path d="M-20,-14 C-18,-28 16,-28 20,-14 Z" fill="#12141c" stroke="url(#gold-trim)" stroke-width="2" />
+              <!-- Gold Hairpin (玉笄) -->
+              <line x1="-26" y1="-16" x2="26" y2="-16" stroke="url(#gold-trim)" stroke-width="3" stroke-linecap="round" />
+              <!-- Flat Mortarboard Top (延板 - black top, crimson underside, gold edge) -->
+              <polygon points="-42,-28 46,-26 38,-18 -36,-20" fill="#0d0f16" stroke="url(#gold-trim)" stroke-width="2.2" />
+              <line x1="-36" y1="-20" x2="38" y2="-18" stroke="#a82026" stroke-width="2.5" />
+              <!-- Red chin strap -->
+              <path d="M-8,-14 Q-10,12 4,26" fill="none" stroke="#a82026" stroke-width="2.2" />
+
+              <!-- Hanging Jade Beads (旒珠 - dynamically swayed by JS!) -->
+              <g id="liuzhu-front" transform="translate(30, -19)"></g>
+              <g id="liuzhu-back" transform="translate(-32, -21)"></g>
+            </g>
+          </g>
+        </g>
+      </g>
+
+      <!-- Bear Front/Near Legs (Seamless rounded fur shoulder/hip joints) -->
+      <g id="bear-leg-br" transform="translate(-118, 52)">
+        <path d="M-24,-18 C-42,20 -46,72 -34,108 C-28,120 -4,122 14,118 C24,116 26,102 16,94 C6,86 12,42 24,-10 C22,-26 -14,-30 -24,-18 Z" fill="url(#bear-body-grad)" />
+        <path d="M-34,26 C-44,62 -40,94 -34,108 C-28,120 -4,122 14,118 C24,116 26,102 16,94 C9,88 12,56 18,22" fill="none" stroke="#6d8dab" stroke-width="1.8" stroke-linecap="round" />
+        <path d="M8,116 L20,119 M15,110 L26,113" stroke="#1d2a3a" stroke-width="2.8" stroke-linecap="round" />
+      </g>
+      <g id="bear-leg-fr" transform="translate(116, 48)">
+        <path d="M-24,-18 C-30,24 -14,76 -2,110 C2,122 24,122 40,115 C48,110 46,96 32,90 C18,84 22,34 26,-12 C22,-28 -16,-30 -24,-18 Z" fill="url(#bear-body-grad)" />
+        <path d="M-24,24 C-20,60 -10,92 -2,110 C2,122 24,122 40,115 C48,110 46,96 32,90 C21,85 21,54 24,20" fill="none" stroke="#6d8dab" stroke-width="1.8" stroke-linecap="round" />
+        <path d="M32,114 L44,116 M37,106 L48,108" stroke="#1d2a3a" stroke-width="2.8" stroke-linecap="round" />
+      </g>
+    </g>
+
+    <!-- ================================================================== -->
+    <!-- 5B. ABSURD VARIANT: POLAR BEAR RIDING QIN SHI HUANG (北极熊骑秦始皇) -->
+    <!-- ================================================================== -->
+    <g id="reverse-hero" transform="translate(640, 470)" opacity="0" style="pointer-events:none;">
+      <!-- Sprinting Qin Shi Huang at the bottom! -->
+      <g id="rev-emperor">
+        <!-- Back sprinting leg -->
+        <g id="rev-leg-back" transform="translate(-14, 52)">
+          <path d="M-12,-6 L-36,48 L-14,56 L12,4 Z" fill="#0d0f16" stroke="url(#gold-trim)" stroke-width="2" />
+          <path d="M-40,46 L-12,52 L-16,64 L-44,58 Z" fill="#181b24" stroke="url(#gold-trim)" stroke-width="1.5" />
+        </g>
+        <!-- Billowing horizontal cape -->
+        <path id="rev-cape" d="M-24,-24 C-110,-28 -185,-12 -260,8 C-215,38 -155,48 -88,36 C-52,30 -26,14 -12,2 Z" fill="url(#cape-black)" stroke="url(#gold-trim)" stroke-width="2.6" />
+        <!-- Leaning forward sprinting torso -->
+        <g transform="rotate(18)">
+          <path d="M-32,-48 L34,-48 L44,48 L-40,48 Z" fill="url(#robe-black)" stroke="url(#gold-trim)" stroke-width="2.6" />
+          <path d="M-12,-46 L16,4" fill="none" stroke="url(#gold-trim)" stroke-width="4" />
+          <rect x="-36" y="14" width="76" height="10" fill="#161922" stroke="url(#gold-trim)" stroke-width="1.8" />
+        </g>
+        <!-- Front sprinting leg -->
+        <g id="rev-leg-front" transform="translate(18, 52)">
+          <path d="M-12,-6 L26,44 L44,34 L12,-6 Z" fill="#12151f" stroke="url(#gold-trim)" stroke-width="2" />
+          <path d="M22,42 L50,36 L54,48 L24,54 Z" fill="#181b24" stroke="url(#gold-trim)" stroke-width="1.5" />
+        </g>
+        <!-- Straining Arms holding the bear's paws -->
+        <path d="M8,-34 L36,-62 L52,-50 L24,-18 Z" fill="url(#robe-black)" stroke="url(#gold-trim)" stroke-width="2.2" />
+        <!-- Emperor Head (intense deadpan effort!) -->
+        <g transform="translate(46, -54) rotate(8)">
+          <path d="M-14,-12 C-14,-26 16,-28 22,-10 C25,2 22,16 14,22 C6,26 -10,24 -14,14 Z" fill="url(#skin-tone)" stroke="#8f664a" stroke-width="1.4" />
+          <!-- Sweating vein + serious eyes -->
+          <path d="M2,-3 L14,0" stroke="#15171e" stroke-width="2.6" stroke-linecap="round" />
+          <circle cx="9" cy="4" r="2.2" fill="#15171e" />
+          <path d="M6,15 Q14,12 22,16" fill="none" stroke="#15171e" stroke-width="2.4" />
+          <!-- Blue anime-style sweat drop for contrast humor -->
+          <path d="M-4,-8 Q-9,2 -4,6 Q1,2 -4,-8 Z" fill="#8fd3ff" stroke="#2c6fa3" stroke-width="1" />
+          <!-- Mianguan tilting slightly -->
+          <polygon points="-38,-26 42,-24 36,-16 -32,-18" fill="#0d0f16" stroke="url(#gold-trim)" stroke-width="2" />
+          <g id="rev-liuzhu" transform="translate(28, -17)"></g>
+        </g>
+      </g>
+
+      <!-- GIANT POLAR BEAR SITTING LIKE AN EMPEROR ON QIN SHI HUANG'S BACK! -->
+      <g id="rev-bear" transform="translate(-44, -158) scale(0.84)">
+        <!-- Big fluffy seated bear body -->
+        <ellipse cx="0" cy="24" rx="84" ry="96" fill="url(#bear-body-grad)" stroke="#6d8dab" stroke-width="2" />
+        <!-- Dangling hind paws -->
+        <ellipse cx="-54" cy="96" rx="28" ry="20" fill="url(#bear-shadow-grad)" stroke="#5b7a98" stroke-width="1.6" />
+        <ellipse cx="52" cy="96" rx="28" ry="20" fill="url(#bear-body-grad)" stroke="#6d8dab" stroke-width="1.6" />
+        <!-- Bear arms crossed imperiously / pointing ahead -->
+        <path d="M46,-14 C86,-16 116,-24 128,-16 C136,-10 130,6 112,8 C86,10 62,14 44,12 Z" fill="url(#bear-body-grad)" stroke="#6d8dab" stroke-width="1.8" />
+        <!-- Bear Head looking majestically unbothered -->
+        <g transform="translate(10, -82)">
+          <circle cx="0" cy="0" r="46" fill="url(#bear-head-grad)" stroke="#6d8dab" stroke-width="1.8" />
+          <circle cx="-30" cy="-34" r="13" fill="#dceaf6" stroke="#6d8dab" stroke-width="1.6" />
+          <circle cx="28" cy="-34" r="13" fill="#dceaf6" stroke="#6d8dab" stroke-width="1.6" />
+          <!-- Snout -->
+          <ellipse cx="22" cy="8" rx="24" ry="18" fill="#ffffff" stroke="#8aa8c4" stroke-width="1.4" />
+          <ellipse cx="36" cy="2" rx="9" ry="6.5" fill="#151b26" />
+          <!-- Stoic half-closed eyes -->
+          <line x1="6" y1="-10" x2="20" y2="-8" stroke="#151b26" stroke-width="3" stroke-linecap="round" />
+          <circle cx="13" cy="-5" r="2.2" fill="#151b26" />
+          <!-- Tiny Golden Mini-Crown on Bear's head -->
+          <polygon points="-22,-46 24,-46 20,-38 -18,-38" fill="#10121a" stroke="url(#gold-trim)" stroke-width="2" />
+          <line x1="16" y1="-38" x2="18" y2="-22" stroke="url(#gold-trim)" stroke-width="1.5" stroke-dasharray="2 2" />
+          <line x1="8" y1="-38" x2="10" y2="-22" stroke="url(#gold-trim)" stroke-width="1.5" stroke-dasharray="2 2" />
+        </g>
+        <!-- Tiny red imperial sash on the bear -->
+        <path d="M-56,-36 Q0,18 68,48" fill="none" stroke="#a82026" stroke-width="14" opacity="0.88" />
+        <path d="M-56,-36 Q0,18 68,48" fill="none" stroke="url(#gold-trim)" stroke-width="2" stroke-dasharray="6 4" />
+      </g>
+    </g>
+  </svg>
+
+  <!-- Canvas FX Layer (Snowstorm, Wind Streaks, Paw Snow Kick-up, Explosion Debris) -->
+  <canvas id="fx-canvas"></canvas>
+  <div id="flash-overlay"></div>
+  <div class="vignette"></div>
+
+  <!-- Lyrics Subtitle -->
+  <div class="lyrics-container" id="lyrics-box">
+    <div class="lyrics-line">
+      <div class="lyrics-text" id="lyrics-text"></div>
+    </div>
+    <div class="lyrics-caption" id="lyrics-caption">—— 大秦凛冬史诗 · 反差梗图动态典藏 ——</div>
+  </div>
+
+  <!-- Compact Top Control Bar -->
+  <div class="controls" id="controls-panel">
+    <button class="ctrl-btn active" data-mode="classic">🐉 骑北极熊</button>
+    <button class="ctrl-btn" data-mode="reverse">🐻‍❄️ 熊骑始皇</button>
+    <button class="ctrl-btn" data-mode="bomb">💥 骑熊炸学校</button>
+    <div class="ctrl-divider"></div>
+    <button class="ctrl-btn active" id="btn-serious">😐 威严</button>
+    <button class="ctrl-btn" id="btn-smirk">😏 戏谑</button>
+    <div class="ctrl-divider"></div>
+    <div class="ctrl-slider-row">
+      <input type="range" id="speed-slider" min="0.4" max="2.2" step="0.1" value="1.0" title="奔跑速度" />
+      <span id="speed-val">1.0x</span>
+    </div>
+    <div class="ctrl-divider"></div>
+    <button class="ctrl-btn active" id="btn-lyrics">📜 歌词</button>
+    <button class="ctrl-btn" id="btn-bgm">🎵 琵琶鼓</button>
+  </div>
+</div>
+
+<script>
+(() => {
+  // =========================================================================
+  // STATE
+  // =========================================================================
+  const state = {
+    mode: 'classic',      // 'classic' | 'reverse' | 'bomb'
+    expression: 'serious',// 'serious' | 'smirk'
+    speed: 1.0,
+    showLyrics: true,
+    bgmPlaying: false,
+    time: 0,
+    boomTimer: 0,
+    shake: 0
+  };
+
+  // DOM References
+  const classicHero = document.getElementById('classic-hero');
+  const reverseHero = document.getElementById('reverse-hero');
+  const schoolGroup = document.getElementById('school-explosion-group');
+  const boomGlow = document.getElementById('boom-glow');
+  const boomSmoke = document.getElementById('boom-smoke');
+  const flashOverlay = document.getElementById('flash-overlay');
+  const heroShadow = document.getElementById('hero-shadow');
+
+  const bearTorso = document.getElementById('bear-torso');
+  const bearHead = document.getElementById('bear-head');
+  const bearBreath = document.getElementById('bear-breath');
+  const bearLegFL = document.getElementById('bear-leg-fl');
+  const bearLegFR = document.getElementById('bear-leg-fr');
+  const bearLegBL = document.getElementById('bear-leg-bl');
+  const bearLegBR = document.getElementById('bear-leg-br');
+
+  const emperorGroup = document.getElementById('emperor-group');
+  const emperorArm = document.getElementById('emperor-arm');
+  const emperorCape = document.getElementById('emperor-cape');
+  const emperorCapeInner = document.getElementById('emperor-cape-inner');
+  const goldReins = document.getElementById('gold-reins');
+  const faceSerious = document.getElementById('face-serious');
+  const faceSmirk = document.getElementById('face-smirk');
+
+  const revEmperor = document.getElementById('rev-emperor');
+  const revBear = document.getElementById('rev-bear');
+  const revLegFront = document.getElementById('rev-leg-front');
+  const revLegBack = document.getElementById('rev-leg-back');
+  const revCape = document.getElementById('rev-cape');
+
+  const farMountains = document.getElementById('far-mountains');
+  const greatWallLayer = document.getElementById('great-wall-layer');
+  const snowDrifts = document.getElementById('snow-drifts');
+
+  const sceneTitle = document.getElementById('scene-title');
+  const sceneSubtitle = document.getElementById('scene-subtitle');
+  const lyricsBox = document.getElementById('lyrics-box');
+  const lyricsTextEl = document.getElementById('lyrics-text');
+  const lyricsCaption = document.getElementById('lyrics-caption');
+
+  // =========================================================================
+  // BUILD HANGING JADE BEADS (旒珠) PROCEDURALLY FOR SMOOTH PENDULUM PHYSICS
+  // =========================================================================
+  const SVG_NS = 'http://www.w3.org/2000/svg';
+  const liuzhuStrands = [];
+
+  function buildLiuzhu(containerId, count, spacing, length) {
+    const container = document.getElementById(containerId);
+    for (let i = 0; i < count; i++) {
+      const g = document.createElementNS(SVG_NS, 'g');
+      const x = -i * spacing;
+      g.setAttribute('transform', `translate(${x}, 0)`);
+
+      const line = document.createElementNS(SVG_NS, 'line');
+      line.setAttribute('x1', '0');
+      line.setAttribute('y1', '0');
+      line.setAttribute('x2', '0');
+      line.setAttribute('y2', String(length));
+      line.setAttribute('stroke', '#e5c158');
+      line.setAttribute('stroke-width', '1.1');
+      g.appendChild(line);
+
+      // 4 jade/pearl beads per strand
+      for (let b = 1; b <= 4; b++) {
+        const c = document.createElementNS(SVG_NS, 'circle');
+        c.setAttribute('cx', '0');
+        c.setAttribute('cy', String((length / 4) * b));
+        c.setAttribute('r', b === 4 ? '2.2' : '1.6');
+        c.setAttribute('fill', b % 2 === 0 ? '#f6ecd2' : '#8fd3c2');
+        c.setAttribute('stroke', '#9c7422');
+        c.setAttribute('stroke-width', '0.5');
+        g.appendChild(c);
+      }
+
+      container.appendChild(g);
+      liuzhuStrands.push({ el: g, x, phase: i * 0.45, baseWind: 24 + i * 2 });
+    }
+  }
+
+  buildLiuzhu('liuzhu-front', 6, 4.2, 24);
+  buildLiuzhu('liuzhu-back', 4, 4.0, 22);
+  buildLiuzhu('rev-liuzhu', 5, 4.2, 22);
+
+  // =========================================================================
+  // BUILD LYRICS WITH CHARACTER-BY-CHARACTER HIGHLIGHT
+  // =========================================================================
+  const LYRIC_STR = '你扶琵琶奏琴弦，我坐戏子楼台前';
+  const lyricSpans = [];
+  for (const ch of LYRIC_STR) {
+    const span = document.createElement('span');
+    span.className = 'lyrics-char';
+    span.textContent = ch;
+    lyricsTextEl.appendChild(span);
+    lyricSpans.push(span);
+  }
+
+  // =========================================================================
+  // CANVAS FX: SNOWSTORM, WIND STREAKS, PAW SNOW PUFFS, EXPLOSION DEBRIS
+  // =========================================================================
+  const canvas = document.getElementById('fx-canvas');
+  const ctx = canvas.getContext('2d');
+  let cw = 0, ch = 0;
+
+  function resizeCanvas() {
+    cw = canvas.width = window.innerWidth;
+    ch = canvas.height = window.innerHeight;
+  }
+  window.addEventListener('resize', resizeCanvas);
+  resizeCanvas();
+
+  // Snowflakes
+  const snowflakes = Array.from({ length: 190 }, () => ({
+    x: Math.random() * 1600,
+    y: Math.random() * 900,
+    r: Math.random() * 2.6 + 0.8,
+    vx: -(Math.random() * 3.8 + 1.8),
+    vy: Math.random() * 1.9 + 0.7,
+    alpha: Math.random() * 0.65 + 0.25,
+    wobble: Math.random() * Math.PI * 2
+  }));
+
+  // Snow kick-up puffs from hooves/paws
+  const puffs = [];
+  function spawnSnowPuff(xRatio, yRatio, count = 6) {
+    for (let i = 0; i < count; i++) {
+      puffs.push({
+        x: cw * xRatio + (Math.random() - 0.5) * 40,
+        y: ch * yRatio + (Math.random() - 0.5) * 14,
+        vx: -(Math.random() * 4.5 + 2.5) * state.speed,
+        vy: -(Math.random() * 2.8 + 0.8),
+        r: Math.random() * 10 + 5,
+        life: 1.0,
+        decay: Math.random() * 0.025 + 0.018
+      });
+    }
+  }
+
+  // Explosion debris (sparks, smoke, flying exam papers!)
+  const debris = [];
+  function triggerExplosion() {
+    state.shake = 14;
+    flashOverlay.style.opacity = '0.85';
+    setTimeout(() => { flashOverlay.style.opacity = '0'; }, 140);
+
+    const ox = cw * 0.21;
+    const oy = ch * 0.53;
+    for (let i = 0; i < 42; i++) {
+      const ang = Math.random() * Math.PI * 2;
+      const spd = Math.random() * 8 + 2.5;
+      const isPaper = i % 5 === 0;
+      debris.push({
+        x: ox + (Math.random() - 0.5) * 30,
+        y: oy + (Math.random() - 0.5) * 30,
+        vx: Math.cos(ang) * spd - 1.5,
+        vy: Math.sin(ang) * spd - 3.2,
+        size: isPaper ? (Math.random() * 8 + 8) : (Math.random() * 4.5 + 2),
+        rot: Math.random() * Math.PI * 2,
+        vrot: (Math.random() - 0.5) * 0.28,
+        type: isPaper ? 'paper' : (i % 2 === 0 ? 'spark' : 'ember'),
+        life: 1.0,
+        decay: isPaper ? 0.009 : (Math.random() * 0.02 + 0.014)
+      });
+    }
+  }
+
+  // =========================================================================
+  // OPTIONAL WEB AUDIO API SYNTH (GUOFENG PIPA + WAR DRUM BEAT)
+  // =========================================================================
+  let audioCtx = null;
+  let bgmInterval = null;
+  let noteStep = 0;
+
+  // Pentatonic Guofeng melody (D minor / Shang mode feel)
+  const MELODY_HZ = [
+    293.66, 349.23, 392.00, 440.00, 523.25, 440.00, 392.00, 349.23,
+    440.00, 523.25, 587.33, 523.25, 440.00, 392.00, 349.23, 293.66
+  ];
+
+  function playPipaNote(freq, time) {
+    if (!audioCtx) return;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(freq, time);
+    gain.gain.setValueAtTime(0.001, time);
+    gain.gain.exponentialRampToValueAtTime(0.14, time + 0.012);
+    gain.gain.exponentialRampToValueAtTime(0.001, time + 0.36);
+
+    // Metallic pluck harmonic
+    const osc2 = audioCtx.createOscillator();
+    const gain2 = audioCtx.createGain();
+    osc2.type = 'sawtooth';
+    osc2.frequency.setValueAtTime(freq * 2, time);
+    gain2.gain.setValueAtTime(0.04, time);
+    gain2.gain.exponentialRampToValueAtTime(0.001, time + 0.12);
+
+    osc.connect(gain).connect(audioCtx.destination);
+    osc2.connect(gain2).connect(audioCtx.destination);
+    osc.start(time);
+    osc.stop(time + 0.38);
+    osc2.start(time);
+    osc2.stop(time + 0.14);
+  }
+
+  function playWarDrum(time, accent) {
+    if (!audioCtx) return;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(accent ? 115 : 85, time);
+    osc.frequency.exponentialRampToValueAtTime(36, time + 0.22);
+    gain.gain.setValueAtTime(accent ? 0.26 : 0.14, time);
+    gain.gain.exponentialRampToValueAtTime(0.001, time + 0.25);
+    osc.connect(gain).connect(audioCtx.destination);
+    osc.start(time);
+    osc.stop(time + 0.26);
+  }
+
+  function toggleBGM() {
+    const btn = document.getElementById('btn-bgm');
+    if (state.bgmPlaying) {
+      clearInterval(bgmInterval);
+      state.bgmPlaying = false;
+      btn.classList.remove('active');
+      btn.textContent = '🎵 琵琶鼓';
+      return;
+    }
+    if (!audioCtx) {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    }
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    state.bgmPlaying = true;
+    btn.classList.add('active');
+    btn.textContent = '🔊 奏乐中';
+    noteStep = 0;
+
+    bgmInterval = setInterval(() => {
+      const now = audioCtx.currentTime;
+      const freq = MELODY_HZ[noteStep % MELODY_HZ.length];
+      playPipaNote(freq, now);
+      if (noteStep % 2 === 0) playWarDrum(now, noteStep % 4 === 0);
+      noteStep++;
+    }, 260);
+  }
+
+  // =========================================================================
+  // UI CONTROLS WIRING
+  // =========================================================================
+  const modeButtons = document.querySelectorAll('[data-mode]');
+  function setMode(mode) {
+    state.mode = mode;
+    modeButtons.forEach(b => b.classList.toggle('active', b.dataset.mode === mode));
+
+    if (mode === 'classic') {
+      classicHero.style.opacity = '1';
+      reverseHero.style.opacity = '0';
+      schoolGroup.style.opacity = '0';
+      sceneTitle.textContent = '秦始皇骑北极熊';
+      sceneSubtitle.textContent = '凛冬长城 · 玄冕御雪';
+      lyricsCaption.textContent = '—— 大秦凛冬史诗 · 反差梗图动态典藏 ——';
+    } else if (mode === 'reverse') {
+      classicHero.style.opacity = '0';
+      reverseHero.style.opacity = '1';
+      schoolGroup.style.opacity = '0';
+      sceneTitle.textContent = '北极熊骑秦始皇';
+      sceneSubtitle.textContent = '反客为主 · 帝王狂奔';
+      lyricsCaption.textContent = '—— 荒诞叙事变体 · 朕今天也是坐骑 ——';
+    } else if (mode === 'bomb') {
+      classicHero.style.opacity = '1';
+      reverseHero.style.opacity = '0';
+      schoolGroup.style.opacity = '1';
+      sceneTitle.textContent = '秦始皇骑熊炸学校';
+      sceneSubtitle.textContent = '真男人从不回头看爆炸';
+      lyricsCaption.textContent = '—— 终极无厘头变体 · 焚书坑儒升级版 ——';
+      triggerExplosion();
+    }
+  }
+
+  modeButtons.forEach(btn => btn.addEventListener('click', () => setMode(btn.dataset.mode)));
+
+  const btnSerious = document.getElementById('btn-serious');
+  const btnSmirk = document.getElementById('btn-smirk');
+  btnSerious.addEventListener('click', () => {
+    state.expression = 'serious';
+    faceSerious.style.opacity = '1';
+    faceSmirk.style.opacity = '0';
+    btnSerious.classList.add('active');
+    btnSmirk.classList.remove('active');
+  });
+  btnSmirk.addEventListener('click', () => {
+    state.expression = 'smirk';
+    faceSerious.style.opacity = '0';
+    faceSmirk.style.opacity = '1';
+    btnSmirk.classList.add('active');
+    btnSerious.classList.remove('active');
+  });
+
+  const speedSlider = document.getElementById('speed-slider');
+  const speedVal = document.getElementById('speed-val');
+  speedSlider.addEventListener('input', e => {
+    state.speed = parseFloat(e.target.value);
+    speedVal.textContent = state.speed.toFixed(1) + 'x';
+  });
+
+  const btnLyrics = document.getElementById('btn-lyrics');
+  btnLyrics.addEventListener('click', () => {
+    state.showLyrics = !state.showLyrics;
+    lyricsBox.classList.toggle('hidden', !state.showLyrics);
+    btnLyrics.classList.toggle('active', state.showLyrics);
+  });
+
+  document.getElementById('btn-bgm').addEventListener('click', toggleBGM);
+
+  const controlsPanel = document.getElementById('controls-panel');
+  const toggleUiBtn = document.getElementById('toggle-ui-btn');
+  toggleUiBtn.addEventListener('click', () => {
+    controlsPanel.classList.toggle('collapsed');
+  });
+
+  // =========================================================================
+  // MAIN ANIMATION LOOP (60FPS)
+  // =========================================================================
+  let lastTs = performance.now();
+  let farOffset = 0, wallOffset = 0, groundOffset = 0;
+  let lastStrideHalf = 0;
+
+  function animate(ts) {
+    const dt = Math.min((ts - lastTs) / 1000, 0.05);
+    lastTs = ts;
+    state.time += dt * state.speed;
+    const t = state.time;
+
+    // 1. Parallax Scrolling (Mountains -> Great Wall -> Snowfield)
+    farOffset = (farOffset + dt * 22 * state.speed) % 1280;
+    wallOffset = (wallOffset + dt * 68 * state.speed) % 1280;
+    groundOffset = (groundOffset + dt * 270 * state.speed) % 1280;
+
+    farMountains.setAttribute('transform', `translate(${-farOffset.toFixed(1)}, 0)`);
+    greatWallLayer.setAttribute('transform', `translate(${-wallOffset.toFixed(1)}, 0)`);
+    snowDrifts.setAttribute('transform', `translate(${-groundOffset.toFixed(1)}, 0)`);
+
+    // 2. Stride Cycle (Powerful Bear Gallop / Run)
+    const strideFreq = 6.2;
+    const phase = t * strideFreq;
+
+    // Trigger snow kick-up puffs twice per stride
+    const strideHalf = Math.floor(phase / Math.PI);
+    if (strideHalf !== lastStrideHalf) {
+      lastStrideHalf = strideHalf;
+      if (state.mode === 'reverse') {
+        spawnSnowPuff(0.49, 0.82, 7);
+      } else {
+        spawnSnowPuff(0.41, 0.83, 6);
+        spawnSnowPuff(0.57, 0.83, 5);
+      }
+    }
+
+    // Screen shake decay (for Bomb School mode)
+    let shakeX = 0, shakeY = 0;
+    if (state.shake > 0.2) {
+      shakeX = (Math.random() - 0.5) * state.shake;
+      shakeY = (Math.random() - 0.5) * state.shake;
+      state.shake *= 0.91;
+    }
+
+    // 3. Animate Classic / Bomb-School Hero
+    if (state.mode !== 'reverse') {
+      const bodyBob = Math.sin(phase) * 11;
+      const bodyPitch = Math.cos(phase) * 2.8;
+
+      // Bear legs articulated stride
+      const flAngle = Math.sin(phase) * 26;
+      const frAngle = Math.sin(phase + 0.65) * 28;
+      const blAngle = Math.sin(phase + Math.PI) * 26;
+      const brAngle = Math.sin(phase + Math.PI + 0.65) * 28;
+
+      bearLegFL.setAttribute('transform', `translate(96, 46) rotate(${flAngle.toFixed(1)})`);
+      bearLegFR.setAttribute('transform', `translate(116, 48) rotate(${frAngle.toFixed(1)})`);
+      bearLegBL.setAttribute('transform', `translate(-102, 48) rotate(${blAngle.toFixed(1)})`);
+      bearLegBR.setAttribute('transform', `translate(-118, 52) rotate(${brAngle.toFixed(1)})`);
+
+      bearTorso.setAttribute('transform', `translate(0, ${bodyBob.toFixed(1)}) rotate(${bodyPitch.toFixed(2)})`);
+
+      // Bear head slight counter-nod & frosty breath pulse
+      const headNod = Math.sin(phase - 0.5) * 4;
+      bearHead.setAttribute('transform', `translate(154, -36) rotate(${headNod.toFixed(1)})`);
+      const breathPulse = (Math.sin(t * 2.6) + 1) * 0.5;
+      bearBreath.setAttribute('opacity', (0.2 + breathPulse * 0.55).toFixed(2));
+      bearBreath.setAttribute('transform', `translate(${(118 + breathPulse * 14).toFixed(1)}, ${(22 - breathPulse * 6).toFixed(1)}) scale(${(0.85 + breathPulse * 0.35).toFixed(2)})`);
+
+      // Emperor secondary bounce (slight lag behind bear for physical weight!)
+      const empBob = Math.sin(phase - 0.45) * 5.5;
+      const empTilt = Math.cos(phase - 0.45) * 2.2;
+      emperorGroup.setAttribute('transform', `translate(2, ${(-88 + empBob).toFixed(1)}) rotate(${empTilt.toFixed(2)})`);
+      emperorArm.setAttribute('transform', `translate(22, -92) rotate(${(Math.sin(phase - 0.8) * 3.5).toFixed(1)})`);
+
+      // Reins slight slack wave
+      const reinMidY = -14 + Math.sin(phase - 0.3) * 8;
+      goldReins.setAttribute('d', `M48,-46 Q116,${reinMidY.toFixed(1)} 202,36`);
+
+      // Billowing Imperial Cape (multi-wave wind cloth)
+      const w1 = Math.sin(t * 7.5) * 14;
+      const w2 = Math.cos(t * 9.2) * 18;
+      const w3 = Math.sin(t * 6.0 + 1.4) * 12;
+      emperorCape.setAttribute(
+        'd',
+        `M-24,-108 C-98,${(-98 + w1).toFixed(1)} -165,${(-72 + w2).toFixed(1)} -252,${(-46 + w3).toFixed(1)} ` +
+        `C-216,${(-8 + w2 * 0.7).toFixed(1)} -182,${(24 + w1 * 0.8).toFixed(1)} -140,${(40 + w3 * 0.5).toFixed(1)} ` +
+        `C-86,28 -44,6 -16,-14 Z`
+      );
+      emperorCapeInner.setAttribute(
+        'd',
+        `M-24,-96 C-92,${(-86 + w1 * 0.9).toFixed(1)} -156,${(-62 + w2 * 0.9).toFixed(1)} -234,${(-40 + w3 * 0.9).toFixed(1)}`
+      );
+
+      classicHero.setAttribute('transform', `translate(${(640 + shakeX).toFixed(1)}, ${(445 + shakeY).toFixed(1)})`);
+      heroShadow.setAttribute('rx', (195 - bodyBob * 1.4).toFixed(1));
+    } else {
+      // 4. Animate Reverse Hero (北极熊骑秦始皇)
+      const runPhase = t * 11.5;
+      const empBob = Math.abs(Math.sin(runPhase)) * -12;
+      const legA = Math.sin(runPhase) * 44;
+      const legB = -Math.sin(runPhase) * 44;
+
+      revLegFront.setAttribute('transform', `translate(18, 52) rotate(${legA.toFixed(1)})`);
+      revLegBack.setAttribute('transform', `translate(-14, 52) rotate(${legB.toFixed(1)})`);
+      revEmperor.setAttribute('transform', `translate(0, ${empBob.toFixed(1)})`);
+
+      const bearBob = Math.sin(runPhase * 2 - 0.6) * 7;
+      revBear.setAttribute('transform', `translate(-44, ${(-158 + bearBob).toFixed(1)}) scale(0.84) rotate(${(Math.cos(runPhase) * 2.2).toFixed(1)})`);
+
+      const rw1 = Math.sin(t * 11) * 14;
+      const rw2 = Math.cos(t * 13) * 18;
+      revCape.setAttribute(
+        'd',
+        `M-24,-24 C-110,${(-28 + rw1).toFixed(1)} -185,${(-12 + rw2).toFixed(1)} -266,${(6 - rw1).toFixed(1)} ` +
+        `C-218,${(38 + rw2 * 0.6).toFixed(1)} -155,${(48 + rw1 * 0.6).toFixed(1)} -88,36 C-52,30 -26,14 -12,2 Z`
+      );
+      heroShadow.setAttribute('rx', (125 + empBob * 1.2).toFixed(1));
+    }
+
+    // 5. Hanging Jade Beads (旒珠) Swaying in the Wind
+    const windBoost = state.mode === 'reverse' ? 18 : 0;
+    for (const s of liuzhuStrands) {
+      const sway = s.baseWind + windBoost + Math.sin(t * 8.2 + s.phase) * 11 + Math.cos(t * 4.5 + s.phase) * 5;
+      s.el.setAttribute('transform', `translate(${s.x}, 0) rotate(${sway.toFixed(1)})`);
+    }
+
+    // 6. Bomb School Mode Periodic Explosion Pulses
+    if (state.mode === 'bomb') {
+      state.boomTimer += dt * state.speed;
+      const pulse = 1 + Math.sin(t * 8) * 0.08;
+      boomGlow.setAttribute('r', (162 * pulse).toFixed(1));
+      boomSmoke.setAttribute('transform', `translate(0, ${(Math.sin(t * 3.5) * 4).toFixed(1)}) scale(${(0.98 + Math.sin(t * 5) * 0.04).toFixed(3)})`);
+      if (state.boomTimer > 3.2) {
+        state.boomTimer = 0;
+        triggerExplosion();
+      }
+    }
+
+    // 7. Lyrics Karaoke Highlight Wave
+    if (state.showLyrics) {
+      const activeIdx = Math.floor(t * 3.4) % lyricSpans.length;
+      for (let i = 0; i < lyricSpans.length; i++) {
+        lyricSpans[i].classList.toggle('active', i === activeIdx);
+      }
+    }
+
+    // 8. Canvas FX Rendering (Snowstorm + Puffs + Explosion Debris)
+    ctx.clearRect(0, 0, cw, ch);
+
+    // Subtle cold wind streaks
+    ctx.strokeStyle = 'rgba(215, 236, 255, 0.14)';
+    ctx.lineWidth = 1.2;
+    for (let i = 0; i < 10; i++) {
+      const sx = ((cw - ((t * 520 + i * 213) % (cw + 300))) + 150);
+      const sy = ((i * 97 + Math.sin(t + i) * 20) % (ch * 0.85)) + 40;
+      ctx.beginPath();
+      ctx.moveTo(sx, sy);
+      ctx.lineTo(sx - 95, sy + 10);
+      ctx.stroke();
+    }
+
+    // Snowflakes
+    for (const f of snowflakes) {
+      f.wobble += dt * 2.5;
+      f.x += f.vx * state.speed * (dt * 60);
+      f.y += (f.vy + Math.sin(f.wobble) * 0.35) * (dt * 60);
+      if (f.x < -10) f.x = cw + 10;
+      if (f.y > ch + 10) { f.y = -10; f.x = Math.random() * cw; }
+
+      ctx.fillStyle = `rgba(235, 246, 255, ${f.alpha})`;
+      ctx.beginPath();
+      ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Snow Kick-up Puffs
+    for (let i = puffs.length - 1; i >= 0; i--) {
+      const p = puffs[i];
+      p.x += p.vx;
+      p.y += p.vy;
+      p.vy += 0.08;
+      p.r += 0.35;
+      p.life -= p.decay;
+      if (p.life <= 0) { puffs.splice(i, 1); continue; }
+      ctx.fillStyle = `rgba(232, 244, 255, ${(p.life * 0.45).toFixed(2)})`;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Explosion Debris (Sparks + Flying Exam Papers)
+    for (let i = debris.length - 1; i >= 0; i--) {
+      const d = debris[i];
+      d.x += d.vx;
+      d.y += d.vy;
+      d.vy += d.type === 'paper' ? 0.06 : 0.16;
+      d.rot += d.vrot;
+      d.life -= d.decay;
+      if (d.life <= 0) { debris.splice(i, 1); continue; }
+
+      ctx.save();
+      ctx.translate(d.x, d.y);
+      ctx.rotate(d.rot);
+      if (d.type === 'paper') {
+        // Flying exam paper!
+        ctx.fillStyle = `rgba(255, 250, 235, ${d.life.toFixed(2)})`;
+        ctx.fillRect(-d.size * 0.6, -d.size * 0.45, d.size * 1.2, d.size * 0.9);
+        ctx.fillStyle = `rgba(180, 35, 35, ${(d.life * 0.85).toFixed(2)})`;
+        ctx.fillRect(-d.size * 0.35, -d.size * 0.15, d.size * 0.7, 1.8);
+      } else if (d.type === 'spark') {
+        ctx.fillStyle = `rgba(255, 224, 120, ${d.life.toFixed(2)})`;
+        ctx.beginPath();
+        ctx.arc(0, 0, d.size, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        ctx.fillStyle = `rgba(255, 96, 32, ${d.life.toFixed(2)})`;
+        ctx.beginPath();
+        ctx.arc(0, 0, d.size * 1.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    requestAnimationFrame(animate);
+  }
+
+  requestAnimationFrame(animate);
+})();
+</script>
+</body>
+</html>
